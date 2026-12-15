@@ -69,18 +69,21 @@ public static class ArgsBuilder
     private static void AddVideoArgs(List<string> args, DownloadChoices choices)
     {
         // ext: steers yt-dlp to codecs the container can hold. mkv holds anything, so it needs none.
+        // mp4 is picked to play everywhere, so it prefers h264: Best gave VP9 and 720p gave AV1, which many players and editors can't open (Q2).
         // Remux: --merge-output-format only applies when streams get merged, so single-file sources need --remux-video.
         // webm can't hold h264, so a non-webm source goes to mkv instead of failing.
-        var (ext, remux) = choices.Container switch
+        var (codecs, remux) = choices.Container switch
         {
-            "mp4" => ("ext:mp4:m4a", "mp4"),
+            "mp4" => ("vcodec:h264,ext:mp4:m4a", "mp4"),
             "webm" => ("ext:webm:webm", "webm>webm/mkv"),
             "mkv" => ((string?)null, "mkv"),
             _ => throw new ArgumentException($"Unsupported container '{choices.Container}'", nameof(choices.Container)),
         };
 
-        // res:H prefers the best format at or below H, so a missing 2160p falls back instead of failing
-        var sort = string.Join(",", new[] { choices.Height is int h ? $"res:{h}" : null, ext }.OfType<string>());
+        // res:H prefers the best format at or below H, so a missing 2160p falls back instead of failing.
+        // mp4 always sorts by res first, so h264 only wins between equal heights (YouTube has no h264 above 1080p).
+        var res = choices.Height is int h ? $"res:{h}" : choices.Container == "mp4" ? "res" : null;
+        var sort = string.Join(",", new[] { res, codecs }.OfType<string>());
         if (sort.Length > 0)
             args.AddRange(["-S", sort]);
 
