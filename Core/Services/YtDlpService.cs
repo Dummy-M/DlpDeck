@@ -18,11 +18,11 @@ public sealed class YtDlpService : IDisposable
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            // Without these .NET decodes with the console code page and Japanese titles turn into garbage
+            // Without these .NET decodes with the console code page and Japanese titles turn into garbage.
+            // yt-dlp's side is ArgsBuilder's --encoding utf-8 (PYTHONIOENCODING alone still dropped them, Q5).
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
-        startInfo.Environment["PYTHONIOENCODING"] = "utf-8";
         foreach (var arg in args)
             startInfo.ArgumentList.Add(arg);
 
