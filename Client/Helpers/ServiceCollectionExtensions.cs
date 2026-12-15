@@ -15,8 +15,10 @@ public static class ServiceCollectionExtensions
     {
         collection.AddSingleton<MainWindowViewModel>();
 
-        // One HttpClient for the whole app; the container disposes it on exit
-        collection.AddSingleton(_ => new HttpClient());
+        // One HttpClient for the whole app; the container disposes it on exit.
+        // The cap: a site picks the thumbnail URL, which could point at a 2 GB file read into memory (Q3).
+        // It only limits what is read whole (thumbnails, SHA2-256SUMS); the yt-dlp zip is streamed.
+        collection.AddSingleton(_ => new HttpClient { MaxResponseContentBufferSize = 10 * 1024 * 1024 });
         collection.AddSingleton<YtDlpService>();
         collection.AddSingleton<YtDlpManager>();
         collection.AddSingleton<FetchService>();
