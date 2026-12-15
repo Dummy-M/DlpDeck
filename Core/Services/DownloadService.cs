@@ -32,6 +32,7 @@ public class DownloadService
         // Built first, so bad choices throw before waiting for the yt-dlp download
         var args = ArgsBuilder.Build(choices with { TempFolder = temp });
         var exe = await _manager.EnsureAsync();
+        StaleFolders.Delete(_tempRoot); // what a download cut off by closing the app left behind (Q1)
         Directory.CreateDirectory(temp); // yt-dlp doesn't create the temp folder itself (G6)
 
         try
@@ -63,7 +64,7 @@ public class DownloadService
         return new DownloadResult(file[ProgressParser.FileMarker.Length..], alreadyDownloaded);
     }
 
-    // A locked file (antivirus scanning it) must not turn a finished download into an error; the leftover stays in tmp
+    // A locked file (antivirus scanning it) must not turn a finished download into an error; StaleFolders gets the leftover later
     private static void DeleteQuietly(string folder)
     {
         try

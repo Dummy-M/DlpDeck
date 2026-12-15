@@ -96,11 +96,15 @@ public class YtDlpManager
         if (File.Exists(exe))
             return exe;
 
-        Directory.CreateDirectory(_folder);
         var asset = ZipName(Path.GetFileName(exe));
-        // Unique names: two app windows started at once must not write the same file or folder
-        var tmp = Path.Combine(_folder, Path.GetRandomFileName());
-        var unpacked = Path.Combine(_folder, "yt-dlp." + Path.GetRandomFileName());
+        // Its own folder in tmp (two app windows started at once must not share one), so an install cut off
+        // by closing the app is swept like a download's leftovers (Q1). Same drive as the install, so Move works.
+        var tempRoot = Path.Combine(_folder, "tmp");
+        StaleFolders.Delete(tempRoot);
+        var work = Path.Combine(tempRoot, Path.GetRandomFileName());
+        Directory.CreateDirectory(work);
+        var tmp = Path.Combine(work, asset);
+        var unpacked = Path.Combine(work, "yt-dlp");
         // HttpClient.Timeout only covers the headers. This stops a download that stalls halfway, and is reset whenever
         // data arrives: a fixed total limit would fail every time on a slow line (24 MB in 5 min needs 80 KB/s).
         using var timeout = new CancellationTokenSource(_stallTimeout);
@@ -162,9 +166,8 @@ public class YtDlpManager
         }
         finally
         {
-            // Never leave a half-written zip or half-unpacked folder; no-ops after a successful move
-            File.Delete(tmp);
-            TryDelete(() => { if (Directory.Exists(unpacked)) Directory.Delete(unpacked, recursive: true); });
+            // Never leave a half-written zip or half-unpacked folder; after a successful move only the zip is left
+            TryDelete(() => Directory.Delete(work, recursive: true));
         }
     }
 
