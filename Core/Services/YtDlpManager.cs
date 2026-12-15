@@ -10,11 +10,11 @@ public class YtDlpManager
 {
     // Nightly: yt-dlp's README recommends it for regular users; stable is "often stale" when sites change
     private const string ReleaseUrl = "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/";
-    private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
 
     private readonly HttpClient _http;
     private readonly YtDlpService _ytDlp;
     private readonly string _folder;
+    private readonly TimeSpan _stallTimeout;
     private readonly Lock _ensureLock = new();
     private Task<string>? _ensure;
 
@@ -24,11 +24,13 @@ public class YtDlpManager
     {
     }
 
-    public YtDlpManager(HttpClient http, YtDlpService ytDlp, string folder)
+    // stallTimeout: how long the download may go without any data. Tests pass a short one.
+    public YtDlpManager(HttpClient http, YtDlpService ytDlp, string folder, TimeSpan? stallTimeout = null)
     {
         _http = http;
         _ytDlp = ytDlp;
         _folder = folder;
+        _stallTimeout = stallTimeout ?? TimeSpan.FromSeconds(30);
     }
 
     public string ExePath => Path.Combine(_folder, AssetName(CurrentOs(), RuntimeInformation.OSArchitecture));
@@ -85,8 +87,9 @@ public class YtDlpManager
         var asset = Path.GetFileName(exe);
         // Unique name: two app windows started at once must not write the same file
         var tmp = Path.Combine(_folder, Path.GetRandomFileName());
-        // HttpClient.Timeout only covers the headers; this also stops a download that stalls halfway
-        using var timeout = new CancellationTokenSource(DownloadTimeout);
+        // HttpClient.Timeout only covers the headers. This stops a download that stalls halfway, and is reset whenever
+        // data arrives: a fixed total limit would fail every time on a slow line (24 MB in 5 min needs 80 KB/s).
+        using var timeout = new CancellationTokenSource(_stallTimeout);
 
         try
         {
@@ -94,10 +97,19 @@ public class YtDlpManager
             var sums = await _http.GetStringAsync(ReleaseUrl + "SHA2-256SUMS", timeout.Token);
             var expected = FindHash(sums, asset)
                            ?? throw new InvalidDataException($"{asset} is missing from SHA2-256SUMS");
+            timeout.CancelAfter(_stallTimeout);
 
             await using (var download = await _http.GetStreamAsync(ReleaseUrl + asset, timeout.Token))
             await using (var file = File.Create(tmp))
-                await download.CopyToAsync(file, timeout.Token);
+            {
+                var buffer = new byte[81920];
+                int read;
+                while ((read = await download.ReadAsync(buffer, timeout.Token)) > 0)
+                {
+                    timeout.CancelAfter(_stallTimeout);
+                    await file.WriteAsync(buffer.AsMemory(0, read), timeout.Token);
+                }
+            }
 
             string actual;
             await using (var file = File.OpenRead(tmp))
@@ -123,7 +135,7 @@ public class YtDlpManager
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
-            throw new TimeoutException($"Downloading {asset} took longer than {DownloadTimeout.TotalMinutes} minutes");
+            throw new TimeoutException($"No data from GitHub for {_stallTimeout.TotalSeconds} seconds while downloading {asset}");
         }
         finally
         {
