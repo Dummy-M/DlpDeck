@@ -1,3 +1,4 @@
+using Core.Helpers;
 using System.Text.Json.Serialization;
 
 namespace Core.Models;
@@ -40,15 +41,5 @@ public record VideoInfo
         : null;
 
     // yt-dlp's own duration_string is "19" for 19 seconds, so build m:ss / h:mm:ss here
-    public string DurationText
-    {
-        get
-        {
-            if (Duration is not double seconds)
-                return "";
-            var t = TimeSpan.FromSeconds(seconds);
-            // TotalHours, not Hours: a 25-hour stream must not show as 1:00:00
-            return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t:mm\\:ss}" : $"{t:m\\:ss}";
-        }
-    }
+    public string DurationText => Duration is double seconds ? TimeText.Format(TimeSpan.FromSeconds(seconds)) : "";
 }

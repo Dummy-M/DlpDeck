@@ -8,7 +8,7 @@ public static class ArgsBuilder
     // -J prints the video info as one JSON line. --flat-playlist keeps a playlist URL from resolving every entry.
     // -I 1: a playlist is only recognised (not downloaded) in v1; a 5,565-video channel took 87 s without it, 2.8 s with it.
     public static List<string> BuildFetch(string url) =>
-        ["--ignore-config", "-J", "--no-playlist", "--flat-playlist", "-I", "1", "--", CleanUrl(url)];
+        ["--ignore-config", "--encoding", "utf-8", "-J", "--no-playlist", "--flat-playlist", "-I", "1", "--", CleanUrl(url)];
 
     public static List<string> Build(DownloadChoices choices)
     {
@@ -21,6 +21,9 @@ public static class ArgsBuilder
         {
             // A user's own yt-dlp config could move files, hide progress or run --exec
             "--ignore-config",
+            // Without it yt-dlp writes in Windows' old code page and drops what doesn't fit:
+            // [dlp-file] said "livetune feat.  Tell…" for "livetune feat. 初音ミク 『Tell…", a path that doesn't exist
+            "--encoding", "utf-8",
             "--no-playlist",
             "-P", choices.OutputFolder,
             "-P", $"temp:{choices.TempFolder}",
@@ -36,6 +39,8 @@ public static class ArgsBuilder
         else
             AddVideoArgs(args, choices);
 
+        AddProgressArgs(args);
+
         // "--" ends option parsing, so a pasted "URL" starting with "-" can't become a yt-dlp option
         args.AddRange(["--", url]);
         return args;
@@ -47,6 +52,17 @@ public static class ArgsBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(trimmed, nameof(url));
         return trimmed;
     }
+
+    // Lines in our own format for ProgressParser. --newline: one line per update instead of \r redraws.
+    // --print turns on quiet mode, so --no-quiet keeps yt-dlp's own lines for the log (Task 7).
+    // after_move:filepath is the final name; plain filename would still say .webm for an mp3 (Y6).
+    private static void AddProgressArgs(List<string> args) => args.AddRange([
+        "--newline", "--progress", "--no-quiet",
+        "--progress-template", $"download:{ProgressParser.ProgressMarker}%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+        "--progress-template", $"postprocess:{ProgressParser.StageMarker}%(progress.status)s|%(progress.postprocessor)s",
+        "--print", $"before_dl:{ProgressParser.FormatsMarker}%(format_id)s",
+        "--print", $"after_move:{ProgressParser.FileMarker}%(filepath)s",
+    ]);
 
     private static void AddVideoArgs(List<string> args, DownloadChoices choices)
     {
