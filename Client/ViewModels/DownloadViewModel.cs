@@ -1,5 +1,8 @@
 using System;
+using System.Net.Http;
 using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
+using Client.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Core.Models;
@@ -7,7 +10,7 @@ using Core.Services;
 
 namespace Client.ViewModels;
 
-public partial class DownloadViewModel(FetchService fetchService) : ViewModelBase
+public partial class DownloadViewModel(FetchService fetchService, HttpClient http) : ViewModelBase
 {
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(FetchCommand))]
@@ -18,7 +21,13 @@ public partial class DownloadViewModel(FetchService fetchService) : ViewModelBas
     public partial VideoInfo? Info { get; set; }
 
     [ObservableProperty]
+    public partial Bitmap? Thumbnail { get; set; }
+
+    [ObservableProperty]
     public partial string? Error { get; set; }
+
+    // A Bitmap holds native memory, so the old picture is freed as soon as it is replaced
+    partial void OnThumbnailChanged(Bitmap? oldValue, Bitmap? newValue) => oldValue?.Dispose();
 
     // Async command: it disables itself while running, so Fetch can't start twice
     [RelayCommand(CanExecute = nameof(CanFetch))]
@@ -26,6 +35,7 @@ public partial class DownloadViewModel(FetchService fetchService) : ViewModelBas
     {
         // Cleared first, so a failed fetch never leaves the old preview behind
         Info = null;
+        Thumbnail = null;
         Error = null;
         try
         {
@@ -38,6 +48,23 @@ public partial class DownloadViewModel(FetchService fetchService) : ViewModelBas
         catch (Exception e)
         {
             Error = e.Message;
+            return;
+        }
+
+        // Last and inside the command, so a slow picture can't land on the next fetch's preview
+        if (Info is { Thumbnail: { Length: > 0 } url })
+            await LoadThumbnailAsync(url);
+    }
+
+    private async Task LoadThumbnailAsync(string url)
+    {
+        try
+        {
+            Thumbnail = await ImageHelper.FromUrlAsync(http, url);
+        }
+        catch (Exception)
+        {
+            // A 404, no network or an unreadable picture only means no picture; the fetch still succeeded (J6)
         }
     }
 

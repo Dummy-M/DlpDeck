@@ -21,11 +21,16 @@
         <TextBlock Text="{Binding Error}" Foreground="#D13438" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <StackPanel Spacing="2" IsVisible="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <TextBlock Text="{Binding Info.Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding Info.Channel}" Opacity="0.7" />
-            <TextBlock Text="{Binding Info.DurationText}" Opacity="0.7" />
-        </StackPanel>
+        <DockPanel IsVisible="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Image DockPanel.Dock="Left" Width="240" Margin="0,0,12,0" VerticalAlignment="Top"
+                   Source="{Binding Thumbnail}"
+                   IsVisible="{Binding Thumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Info.Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Info.Channel}" Opacity="0.7" />
+                <TextBlock Text="{Binding Info.DurationText}" Opacity="0.7" />
+            </StackPanel>
+        </DockPanel>
     </StackPanel>
 
 </UserControl>
