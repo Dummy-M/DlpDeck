@@ -12,6 +12,7 @@ namespace Client.ViewModels;
 public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly IPageViewFactory _pageViewFactory;
+    private readonly DownloadViewModel _download;
 
     [ObservableProperty]
     public partial ViewModelBase CurrentView { get; set; }
@@ -19,14 +20,27 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty]
     public partial string Footer { get; set; }
 
-    public MainWindowViewModel(IPageViewFactory pageViewFactory, YtDlpManager ytDlp)
+    // DownloadViewModel is a singleton, so this is the same page the user downloads on
+    public MainWindowViewModel(IPageViewFactory pageViewFactory, YtDlpManager ytDlp, DownloadViewModel download)
     {
         _pageViewFactory = pageViewFactory;
+        _download = download;
         CurrentView = _pageViewFactory.LoadPageViewModel(PageViewsEnum.Download);
 
         Footer = "Checking yt-dlp…";
         // Runs in the background so the window opens right away
         _ = LoadVersionAsync(ytDlp);
+    }
+
+    // MainWindow asks before closing while this is true (Q6)
+    public bool IsDownloading => _download.DownloadCommand.IsRunning;
+
+    // Returns once DownloadService has stopped yt-dlp and deleted the download's temp folder
+    public async Task CancelDownloadAsync()
+    {
+        _download.DownloadCancelCommand.Execute(null);
+        if (_download.DownloadCommand.ExecutionTask is { } running)
+            await running;
     }
 
     [RelayCommand]

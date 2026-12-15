@@ -1,0 +1,18 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Client.Views.ConfirmQuitWindow"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="Download running"
+        SizeToContent="WidthAndHeight" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+    <StackPanel Margin="20" Spacing="16" MaxWidth="360">
+        <TextBlock Text="A download is running. Quit anyway? The unfinished download will be deleted." TextWrapping="Wrap" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Quit" Click="OnQuit" />
+            <!-- The safe choice: Enter and Escape keep the download -->
+            <Button Content="Keep downloading" Click="OnKeep" IsDefault="True" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+
+</Window>
