@@ -5,10 +5,13 @@ namespace Core.Services;
 
 public static class ArgsBuilder
 {
+    // -J prints the video info as one JSON line. --flat-playlist keeps a playlist URL from resolving every entry.
+    public static List<string> BuildFetch(string url) =>
+        ["--ignore-config", "-J", "--no-playlist", "--flat-playlist", "--", CleanUrl(url)];
+
     public static List<string> Build(DownloadChoices choices)
     {
-        var url = choices.Url.Trim();
-        ArgumentException.ThrowIfNullOrWhiteSpace(url, nameof(choices.Url));
+        var url = CleanUrl(choices.Url);
         // An empty -P makes yt-dlp save into the current folder (usually the app's own folder)
         ArgumentException.ThrowIfNullOrWhiteSpace(choices.OutputFolder, nameof(choices.OutputFolder));
         ArgumentException.ThrowIfNullOrWhiteSpace(choices.TempFolder, nameof(choices.TempFolder));
@@ -35,6 +38,13 @@ public static class ArgsBuilder
         // "--" ends option parsing, so a pasted "URL" starting with "-" can't become a yt-dlp option
         args.AddRange(["--", url]);
         return args;
+    }
+
+    private static string CleanUrl(string url)
+    {
+        var trimmed = url.Trim();
+        ArgumentException.ThrowIfNullOrWhiteSpace(trimmed, nameof(url));
+        return trimmed;
     }
 
     private static void AddVideoArgs(List<string> args, DownloadChoices choices)
