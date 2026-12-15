@@ -54,8 +54,11 @@
             </StackPanel>
         </DockPanel>
 
-        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
-                     IsVisible="{Binding DownloadCommand.IsRunning}" />
+        <DockPanel IsVisible="{Binding DownloadCommand.IsRunning}">
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Cancel" Command="{Binding DownloadCancelCommand}" />
+            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
+                         VerticalAlignment="Center" />
+        </DockPanel>
         <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
                    IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <DockPanel>

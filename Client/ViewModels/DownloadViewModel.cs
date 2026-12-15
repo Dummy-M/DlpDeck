@@ -144,8 +144,10 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         }
     }
 
-    [RelayCommand(CanExecute = nameof(CanDownload))]
-    private async Task DownloadAsync()
+    // IncludeCancelCommand adds DownloadCancelCommand (the Cancel button): it kills yt-dlp and ffmpeg,
+    // and DownloadService deletes this download's own temp folder (P1)
+    [RelayCommand(CanExecute = nameof(CanDownload), IncludeCancelCommand = true)]
+    private async Task DownloadAsync(CancellationToken ct)
     {
         var info = Info!;
         IsBusy = true;
@@ -175,11 +177,15 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
             };
 
             // Progress<T>: lines come from yt-dlp's reader thread, and this hands each one to the UI thread
-            var result = await downloadService.DownloadAsync(choices, new Progress<string>(OnLine));
+            var result = await downloadService.DownloadAsync(choices, new Progress<string>(OnLine), ct);
 
             IsIndeterminate = false;
             Progress = 100;
             Status = (result.AlreadyDownloaded ? "Already downloaded: " : "Saved: ") + Path.GetFileName(result.FilePath);
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Cancelled"; // the user's own choice, so not an error
         }
         catch (Exception e)
         {
