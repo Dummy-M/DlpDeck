@@ -7,7 +7,7 @@ public record DownloadChoices
 {
     public required string Url { get; init; }
     public required string OutputFolder { get; init; }
-    public required string TempFolder { get; init; }
+    public string TempFolder { get; init; } = "";  // DownloadService sets a fresh one per download
     public DownloadMode Mode { get; init; } = DownloadMode.Video;
     public int? Height { get; init; }            // null = Best
     public string Container { get; init; } = "mp4";

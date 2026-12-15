@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         collection.AddSingleton<YtDlpService>();
         collection.AddSingleton<YtDlpManager>();
         collection.AddSingleton<FetchService>();
+        collection.AddSingleton<DownloadService>();
         collection.AddSingleton<IPageViewFactory, PageViewFactory>();
 
         // Singleton: a running download must survive switching to Settings and back

@@ -24,8 +24,7 @@ public class FetchService(YtDlpManager manager, YtDlpService ytDlp)
     {
         var json = lines.FirstOrDefault(line => line.StartsWith('{'));
         if (exitCode != 0 || json is null)
-            throw new InvalidOperationException(
-                lines.LastOrDefault(line => line.StartsWith("ERROR:")) ?? $"yt-dlp failed with exit code {exitCode}");
+            throw new InvalidOperationException(YtDlpOutput.LastError(exitCode, lines));
 
         return JsonSerializer.Deserialize<VideoInfo>(json)!;
     }
