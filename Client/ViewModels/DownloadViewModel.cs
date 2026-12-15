@@ -8,6 +8,7 @@ using Avalonia.Media.Imaging;
 using Client.Helpers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Core.Enums;
 using Core.Models;
 using Core.Services;
 
@@ -39,9 +40,38 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
     [NotifyCanExecuteChangedFor(nameof(FetchCommand), nameof(DownloadCommand))]
     public partial bool IsBusy { get; set; }
 
-    // Found on the first download; Browse comes in 5.8
+    // Null = the Downloads folder, found on the first download (F11). Browse… sets it.
     [ObservableProperty]
     public partial string? OutputFolder { get; set; }
+
+    // The dropdowns. The texts are what yt-dlp expects, except "Best" (= null) and "720p" (= 720).
+    public static DownloadMode[] Modes { get; } = Enum.GetValues<DownloadMode>();
+    public static string[] Heights { get; } = ["Best", "2160p", "1440p", "1080p", "720p", "480p"];
+    public static string[] Containers { get; } = ["mp4", "mkv", "webm"];
+    public static string[] AudioFormats { get; } = ["mp3", "m4a", "opus", "flac", "wav"];
+    public static string[] AudioQualities { get; } = ["Best", "320K", "192K", "128K"];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsAudio))]
+    public partial DownloadMode Mode { get; set; } = DownloadMode.Video;
+
+    [ObservableProperty]
+    public partial string Height { get; set; } = "Best";
+
+    [ObservableProperty]
+    public partial string Container { get; set; } = "mp4";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasAudioQuality))]
+    public partial string AudioFormat { get; set; } = "mp3";
+
+    [ObservableProperty]
+    public partial string AudioQuality { get; set; } = "Best";
+
+    public bool IsAudio => Mode == DownloadMode.Audio;
+
+    // flac and wav are lossless, so yt-dlp ignores a quality for them (F7)
+    public bool HasAudioQuality => AudioFormat is not ("flac" or "wav");
 
     [ObservableProperty]
     public partial double Progress { get; set; }
@@ -126,14 +156,22 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         (_parts, _partsDone) = (1, 0);
         try
         {
+            var ffmpeg = FfmpegFinder.FindFolder(Environment.GetEnvironmentVariable("PATH"));
+            // ArgsBuilder refuses too, but with an ArgumentException text; Task 8 greys the option out instead
+            if (IsAudio && ffmpeg is null)
+                throw new InvalidOperationException("Audio download needs ffmpeg");
             OutputFolder ??= await StorageHelper.DownloadsFolderAsync()
                              ?? throw new InvalidOperationException("Couldn't find your Downloads folder");
-            // Fixed choices until 5.8 adds the dropdowns
             var choices = new DownloadChoices
             {
                 Url = info.WebpageUrl ?? Url,
                 OutputFolder = OutputFolder,
-                FfmpegPath = FfmpegFinder.FindFolder(Environment.GetEnvironmentVariable("PATH")),
+                FfmpegPath = ffmpeg,
+                Mode = Mode,
+                Height = Height == "Best" ? null : int.Parse(Height.TrimEnd('p')),
+                Container = Container,
+                AudioFormat = AudioFormat,
+                AudioQuality = AudioQuality == "Best" ? null : AudioQuality,
             };
 
             // Progress<T>: lines come from yt-dlp's reader thread, and this hands each one to the UI thread
@@ -152,6 +190,14 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         {
             IsBusy = false;
         }
+    }
+
+    // Allowed during a download: the running one already has its folder, the change counts from the next one
+    [RelayCommand]
+    private async Task BrowseAsync()
+    {
+        if (await StorageHelper.PickFolderAsync(OutputFolder) is { } folder)
+            OutputFolder = folder;
     }
 
     private void OnLine(string line)

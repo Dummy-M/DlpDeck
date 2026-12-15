@@ -20,4 +20,18 @@ public static class StorageHelper
         using var folder = await Provider.TryGetWellKnownFolderAsync(WellKnownFolder.Downloads);
         return folder?.TryGetLocalPath();
     }
+
+    // The OS folder picker, opened at the current folder. Null = cancelled, or a folder with no local path.
+    public static async Task<string?> PickFolderAsync(string? current)
+    {
+        var provider = Provider;
+        using var start = current is null ? null : await provider.TryGetFolderFromPathAsync(current);
+        var picked = await provider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Save downloads to",
+            SuggestedStartLocation = start,
+        });
+        using var folder = picked.Count > 0 ? picked[0] : null;
+        return folder?.TryGetLocalPath();
+    }
 }

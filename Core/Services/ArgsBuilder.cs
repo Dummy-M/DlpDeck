@@ -27,8 +27,10 @@ public static class ArgsBuilder
             "--no-playlist",
             "-P", choices.OutputFolder,
             "-P", $"temp:{choices.TempFolder}",
-            // [id] keeps same-title videos apart; .150B keeps long titles under the 255-char file name limit
-            "-o", "%(title).150B [%(id)s].%(ext)s",
+            // [id] keeps same-title videos apart; .150B keeps long titles under the 255-char file name limit.
+            // Video names add the height (" 720p", left out when unknown), so 720p and Best don't pass for one another, and
+            // an mp3 download can't take "x [id].webm" (a webm video) for its own audio stream: yt-dlp then converted it and deleted the video.
+            "-o", choices.Mode == DownloadMode.Audio ? "%(title).150B [%(id)s].%(ext)s" : "%(title).150B [%(id)s]%(height& {}p|)s.%(ext)s",
         };
 
         if (!string.IsNullOrWhiteSpace(choices.FfmpegPath))
