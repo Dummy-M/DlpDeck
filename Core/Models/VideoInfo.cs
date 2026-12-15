@@ -33,6 +33,12 @@ public record VideoInfo
     [JsonPropertyName("live_status")]
     public string? LiveStatus { get; init; }     // not_live, is_live, is_upcoming, was_live, post_live
 
+    // null = v1 can download it. multi_video (e.g. a post holding several videos) has no formats of its own, like a playlist.
+    public string? UnsupportedReason =>
+        Type is "playlist" or "multi_video" ? "Playlists come in v2"
+        : LiveStatus is "is_live" or "is_upcoming" ? "Live streams aren't supported yet"
+        : null;
+
     // yt-dlp's own duration_string is "19" for 19 seconds, so build m:ss / h:mm:ss here
     public string DurationText
     {

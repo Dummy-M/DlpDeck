@@ -6,7 +6,26 @@
 
     <StackPanel Margin="16" Spacing="8">
         <TextBlock Text="Download" FontSize="20" />
-        <TextBox Text="{Binding Url}" PlaceholderText="Paste a video URL" />
+
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Fetch" Command="{Binding FetchCommand}" />
+            <TextBox Text="{Binding Url}" PlaceholderText="Paste a video URL">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding FetchCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+        </DockPanel>
+
+        <TextBlock Text="Fetching…" IsVisible="{Binding FetchCommand.IsRunning}" Opacity="0.7" />
+
+        <TextBlock Text="{Binding Error}" Foreground="#D13438" TextWrapping="Wrap"
+                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <StackPanel Spacing="2" IsVisible="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding Info.Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Info.Channel}" Opacity="0.7" />
+            <TextBlock Text="{Binding Info.DurationText}" Opacity="0.7" />
+        </StackPanel>
     </StackPanel>
 
 </UserControl>

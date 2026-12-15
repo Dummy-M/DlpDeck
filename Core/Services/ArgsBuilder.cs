@@ -6,8 +6,9 @@ namespace Core.Services;
 public static class ArgsBuilder
 {
     // -J prints the video info as one JSON line. --flat-playlist keeps a playlist URL from resolving every entry.
+    // -I 1: a playlist is only recognised (not downloaded) in v1; a 5,565-video channel took 87 s without it, 2.8 s with it.
     public static List<string> BuildFetch(string url) =>
-        ["--ignore-config", "-J", "--no-playlist", "--flat-playlist", "--", CleanUrl(url)];
+        ["--ignore-config", "-J", "--no-playlist", "--flat-playlist", "-I", "1", "--", CleanUrl(url)];
 
     public static List<string> Build(DownloadChoices choices)
     {
