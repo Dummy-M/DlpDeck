@@ -1,8 +1,10 @@
 using System;
+using System.Net.Http;
 using Client.Enums;
 using Client.Factories;
 using Client.Interfaces;
 using Client.ViewModels;
+using Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Client.Helpers;
@@ -12,6 +14,11 @@ public static class ServiceCollectionExtensions
     public static void AddServices(this IServiceCollection collection)
     {
         collection.AddSingleton<MainWindowViewModel>();
+
+        // One HttpClient for the whole app; the container disposes it on exit
+        collection.AddSingleton(_ => new HttpClient());
+        collection.AddSingleton<YtDlpService>();
+        collection.AddSingleton<YtDlpManager>();
         collection.AddSingleton<IPageViewFactory, PageViewFactory>();
 
         // Singleton: a running download must survive switching to Settings and back
