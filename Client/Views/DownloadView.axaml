@@ -32,8 +32,16 @@
                 <TextBlock Text="{Binding Info.Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding Info.Channel}" Opacity="0.7" />
                 <TextBlock Text="{Binding Info.DurationText}" Opacity="0.7" />
+                <Button Content="Download" Margin="0,8,0,0" Command="{Binding DownloadCommand}" />
             </StackPanel>
         </DockPanel>
+
+        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
+                     IsVisible="{Binding DownloadCommand.IsRunning}" />
+        <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
+                   IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <TextBlock Text="{Binding OutputFolder, StringFormat='Saving to {0}'}" Opacity="0.7"
+                   IsVisible="{Binding OutputFolder, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
     </StackPanel>
 
 </UserControl>

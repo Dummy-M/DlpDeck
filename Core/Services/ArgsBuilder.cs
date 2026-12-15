@@ -58,7 +58,7 @@ public static class ArgsBuilder
     // after_move:filepath is the final name; plain filename would still say .webm for an mp3 (Y6).
     private static void AddProgressArgs(List<string> args) => args.AddRange([
         "--newline", "--progress", "--no-quiet",
-        "--progress-template", $"download:{ProgressParser.ProgressMarker}%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+        "--progress-template", $"download:{ProgressParser.ProgressMarker}%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.fragment_index)s|%(progress.fragment_count)s",
         "--progress-template", $"postprocess:{ProgressParser.StageMarker}%(progress.status)s|%(progress.postprocessor)s",
         "--print", $"before_dl:{ProgressParser.FormatsMarker}%(format_id)s",
         "--print", $"after_move:{ProgressParser.FileMarker}%(filepath)s",
