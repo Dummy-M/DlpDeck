@@ -1,0 +1,17 @@
+using Core.Enums;
+
+namespace Core.Models;
+
+// Container, AudioFormat and AudioQuality hold the exact strings yt-dlp expects (e.g. "mp4", "mp3", "192K")
+public record DownloadChoices
+{
+    public required string Url { get; init; }
+    public required string OutputFolder { get; init; }
+    public required string TempFolder { get; init; }
+    public DownloadMode Mode { get; init; } = DownloadMode.Video;
+    public int? Height { get; init; }            // null = Best
+    public string Container { get; init; } = "mp4";
+    public string AudioFormat { get; init; } = "mp3";
+    public string? AudioQuality { get; init; }   // null = Best
+    public string? FfmpegPath { get; init; }     // null = ffmpeg not found
+}
