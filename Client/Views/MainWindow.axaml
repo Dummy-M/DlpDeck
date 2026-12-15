@@ -17,7 +17,7 @@
 
         <!-- Docked before the ContentControl, which fills what is left -->
         <Border DockPanel.Dock="Bottom" Padding="16,6">
-            <TextBlock Text="{Binding Footer}" Opacity="0.7" />
+            <TextBlock Text="{Binding Footer}" Opacity="0.7" AutomationProperties.LiveSetting="Polite" />
         </Border>
 
         <!-- ViewLocator (App.axaml) picks the View that matches CurrentView's ViewModel -->

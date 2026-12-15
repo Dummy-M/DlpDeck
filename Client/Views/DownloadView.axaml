@@ -9,7 +9,7 @@
 
         <DockPanel>
             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Fetch" Command="{Binding FetchCommand}" />
-            <TextBox Text="{Binding Url}" PlaceholderText="Paste a video URL">
+            <TextBox Text="{Binding Url}" PlaceholderText="Paste a video URL" AutomationProperties.Name="Video URL">
                 <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding FetchCommand}" />
                 </TextBox.KeyBindings>
@@ -20,9 +20,6 @@
             <TextBlock Text="Fetching…" VerticalAlignment="Center" Opacity="0.7" />
             <Button Content="Stop" Command="{Binding FetchCancelCommand}" />
         </StackPanel>
-
-        <TextBlock Text="{Binding Error}" Foreground="#D13438" TextWrapping="Wrap"
-                   IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         <DockPanel IsVisible="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}">
             <Image DockPanel.Dock="Left" Width="240" Margin="0,0,12,0" VerticalAlignment="Top"
@@ -54,13 +51,21 @@
             </StackPanel>
         </DockPanel>
 
-        <DockPanel IsVisible="{Binding DownloadCommand.IsRunning}">
-            <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Cancel" Command="{Binding DownloadCancelCommand}" />
-            <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
-                         VerticalAlignment="Center" />
-        </DockPanel>
-        <TextBlock Text="{Binding Status}" TextWrapping="Wrap"
-                   IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <StackPanel Spacing="4" IsVisible="{Binding DownloadCommand.IsRunning}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Cancel" Command="{Binding DownloadCancelCommand}" />
+                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsIndeterminate="{Binding IsIndeterminate}"
+                             VerticalAlignment="Center" AutomationProperties.Name="Download progress" />
+            </DockPanel>
+            <TextBlock Text="{Binding ProgressText}" Opacity="0.7" />
+        </StackPanel>
+        <!-- One status line for Error and Status (never both set at once). Never hidden: a text that appears together
+             with its first words is not read out (checked with UI Automation). Assertive: an error is read out right away;
+             Polite waits for the screen reader to finish. With no preview, this line sits right under the URL box. -->
+        <Panel>
+            <TextBlock Text="{Binding Error}" Foreground="#D13438" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive" />
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Panel>
         <DockPanel>
             <Button DockPanel.Dock="Right" Margin="8,0,0,0" Content="Browse…" Command="{Binding BrowseCommand}" />
             <TextBlock Text="{Binding OutputFolder, StringFormat='Saving to {0}', TargetNullValue='Saving to your Downloads folder'}"

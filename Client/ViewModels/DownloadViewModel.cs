@@ -80,8 +80,13 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
     [ObservableProperty]
     public partial bool IsIndeterminate { get; set; }
 
+    // Read out by screen readers (LiveSetting), so it only changes at milestones: starting, downloading, a stage, done
     [ObservableProperty]
     public partial string? Status { get; set; }
+
+    // "Part 1 of 2 · 45% · 3.4 MB/s · 0:25 left": changes several times a second, so it is shown but not read out (Q4)
+    [ObservableProperty]
+    public partial string? ProgressText { get; set; }
 
     // A Bitmap holds native memory, so the old picture is freed as soon as it is replaced
     partial void OnThumbnailChanged(Bitmap? oldValue, Bitmap? newValue) => oldValue?.Dispose();
@@ -153,6 +158,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         IsBusy = true;
         Error = null;
         Status = "Starting…";
+        ProgressText = null;
         Progress = 0;
         IsIndeterminate = true;
         (_parts, _partsDone) = (1, 0);
@@ -214,6 +220,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         {
             IsIndeterminate = true;
             Status = stage;
+            ProgressText = null;
         }
         else if (ProgressParser.ParseProgress(line) is { } p)
             ShowProgress(p);
@@ -228,7 +235,8 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
 
         IsIndeterminate = p.Percent is null;
         Progress = p.Percent ?? 0;
-        Status = string.Join(" · ", new[]
+        Status = "Downloading…"; // the same text again raises no change, so this is read out once
+        ProgressText = string.Join(" · ", new[]
         {
             _parts > 1 ? $"Part {part} of {_parts}" : "",
             p.Percent is double percent ? $"{percent:0}%" : "",
