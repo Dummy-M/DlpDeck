@@ -18,7 +18,6 @@ public static class ServiceCollectionExtensions
         collection.AddSingleton<DownloadViewModel>();
         collection.AddTransient<SettingsViewModel>();
 
-        // ValidateOnBuild can't see inside this switch: click every page once when adding one
         collection.AddSingleton<Func<PageViewsEnum, ViewModelBase>>(c => page => page switch
         {
             PageViewsEnum.Download => c.GetRequiredService<DownloadViewModel>(),

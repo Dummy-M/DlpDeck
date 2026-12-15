@@ -9,13 +9,16 @@ public static class ArgsBuilder
     {
         var url = choices.Url.Trim();
         ArgumentException.ThrowIfNullOrWhiteSpace(url, nameof(choices.Url));
+        // An empty -P makes yt-dlp save into the current folder (usually the app's own folder)
+        ArgumentException.ThrowIfNullOrWhiteSpace(choices.OutputFolder, nameof(choices.OutputFolder));
+        ArgumentException.ThrowIfNullOrWhiteSpace(choices.TempFolder, nameof(choices.TempFolder));
 
+        // No -o: yt-dlp's default "%(title)s [%(id)s].%(ext)s" keeps two videos with the same title apart
         var args = new List<string>
         {
             "--no-playlist",
             "-P", choices.OutputFolder,
             "-P", $"temp:{choices.TempFolder}",
-            "-o", "%(title)s.%(ext)s",
         };
 
         if (!string.IsNullOrWhiteSpace(choices.FfmpegPath))
@@ -49,11 +52,19 @@ public static class ArgsBuilder
         if (sort.Length > 0)
             args.AddRange(["-S", sort]);
 
-        args.AddRange(["--merge-output-format", choices.Container, "--remux-video", remux]);
+        // Merging and remuxing need ffmpeg; without it take the best ready-made single file
+        if (string.IsNullOrWhiteSpace(choices.FfmpegPath))
+            args.AddRange(["-f", "b"]);
+        else
+            args.AddRange(["--merge-output-format", choices.Container, "--remux-video", remux]);
     }
 
     private static void AddAudioArgs(List<string> args, DownloadChoices choices)
     {
+        // -x converts with ffmpeg, so audio can't work without it (the UI disables it, Task 8)
+        if (string.IsNullOrWhiteSpace(choices.FfmpegPath))
+            throw new ArgumentException("Audio download needs ffmpeg", nameof(choices.FfmpegPath));
+
         // -f ba/b: take the audio stream only, instead of downloading the whole video first
         args.AddRange(["-f", "ba/b", "-x", "--audio-format", choices.AudioFormat]);
 
