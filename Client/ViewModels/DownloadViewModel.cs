@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media.Imaging;
 using Client.Helpers;
@@ -29,9 +30,10 @@ public partial class DownloadViewModel(FetchService fetchService, HttpClient htt
     // A Bitmap holds native memory, so the old picture is freed as soon as it is replaced
     partial void OnThumbnailChanged(Bitmap? oldValue, Bitmap? newValue) => oldValue?.Dispose();
 
-    // Async command: it disables itself while running, so Fetch can't start twice
-    [RelayCommand(CanExecute = nameof(CanFetch))]
-    private async Task FetchAsync()
+    // Async command: it disables itself while running, so Fetch can't start twice.
+    // IncludeCancelCommand adds FetchCancelCommand (the Stop button), which cancels ct and kills yt-dlp.
+    [RelayCommand(CanExecute = nameof(CanFetch), IncludeCancelCommand = true)]
+    private async Task FetchAsync(CancellationToken ct)
     {
         // Cleared first, so a failed fetch never leaves the old preview behind
         Info = null;
@@ -39,11 +41,15 @@ public partial class DownloadViewModel(FetchService fetchService, HttpClient htt
         Error = null;
         try
         {
-            var info = await fetchService.FetchAsync(Url);
+            var info = await fetchService.FetchAsync(Url, ct);
             if (info.UnsupportedReason is { } reason)
                 Error = reason;
             else
                 Info = info;
+        }
+        catch (OperationCanceledException)
+        {
+            return; // Stopped by the user: nothing to report
         }
         catch (Exception e)
         {
@@ -53,18 +59,18 @@ public partial class DownloadViewModel(FetchService fetchService, HttpClient htt
 
         // Last and inside the command, so a slow picture can't land on the next fetch's preview
         if (Info is { Thumbnail: { Length: > 0 } url })
-            await LoadThumbnailAsync(url);
+            await LoadThumbnailAsync(url, ct);
     }
 
-    private async Task LoadThumbnailAsync(string url)
+    private async Task LoadThumbnailAsync(string url, CancellationToken ct)
     {
         try
         {
-            Thumbnail = await ImageHelper.FromUrlAsync(http, url);
+            Thumbnail = await ImageHelper.FromUrlAsync(http, url, ct);
         }
         catch (Exception)
         {
-            // A 404, no network or an unreadable picture only means no picture; the fetch still succeeded (J6)
+            // A 404, no network, a Stop or an unreadable picture only means no picture; the fetch still succeeded (J6)
         }
     }
 

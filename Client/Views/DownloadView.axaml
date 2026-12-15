@@ -16,7 +16,10 @@
             </TextBox>
         </DockPanel>
 
-        <TextBlock Text="Fetching…" IsVisible="{Binding FetchCommand.IsRunning}" Opacity="0.7" />
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding FetchCommand.IsRunning}">
+            <TextBlock Text="Fetching…" VerticalAlignment="Center" Opacity="0.7" />
+            <Button Content="Stop" Command="{Binding FetchCancelCommand}" />
+        </StackPanel>
 
         <TextBlock Text="{Binding Error}" Foreground="#D13438" TextWrapping="Wrap"
                    IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
