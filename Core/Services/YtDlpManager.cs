@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Core.Helpers;
@@ -33,8 +34,12 @@ public class YtDlpManager
         _stallTimeout = stallTimeout ?? TimeSpan.FromSeconds(30);
     }
 
-    public string ExePath => Path.Combine(_folder, AssetName(CurrentOs(), RuntimeInformation.OSArchitecture));
+    // The unpacked build: the exe plus its _internal folder. The one-file build unpacked itself on every run (1.6 s vs 0.57 s, P8).
+    public string ExePath => Path.Combine(InstallFolder, AssetName(CurrentOs(), RuntimeInformation.OSArchitecture));
 
+    private string InstallFolder => Path.Combine(_folder, "yt-dlp");
+
+    // The exe's name, which is also its name inside the zip
     public static string AssetName(OSPlatform os, Architecture arch) => arch switch
     {
         Architecture.X64 when os == OSPlatform.Windows => "yt-dlp.exe",
@@ -43,6 +48,14 @@ public class YtDlpManager
         Architecture.Arm64 when os == OSPlatform.Linux => "yt-dlp_linux_aarch64",
         Architecture.X64 or Architecture.Arm64 when os == OSPlatform.OSX => "yt-dlp_macos", // universal build
         _ => throw new PlatformNotSupportedException($"No yt-dlp build for {os} {arch}"),
+    };
+
+    // Only the Windows zips are named differently from their exe (checked in the nightly release, 2026-12-15)
+    public static string ZipName(string assetName) => assetName switch
+    {
+        "yt-dlp.exe" => "yt-dlp_win.zip",
+        "yt-dlp_arm64.exe" => "yt-dlp_win_arm64.zip",
+        _ => assetName + ".zip",
     };
 
     // SHA2-256SUMS lines look like "<hex>  <file name>"; the name must match exactly (yt-dlp is not yt-dlp.exe)
@@ -84,9 +97,10 @@ public class YtDlpManager
             return exe;
 
         Directory.CreateDirectory(_folder);
-        var asset = Path.GetFileName(exe);
-        // Unique name: two app windows started at once must not write the same file
+        var asset = ZipName(Path.GetFileName(exe));
+        // Unique names: two app windows started at once must not write the same file or folder
         var tmp = Path.Combine(_folder, Path.GetRandomFileName());
+        var unpacked = Path.Combine(_folder, "yt-dlp." + Path.GetRandomFileName());
         // HttpClient.Timeout only covers the headers. This stops a download that stalls halfway, and is reset whenever
         // data arrives: a fixed total limit would fail every time on a slow line (24 MB in 5 min needs 80 KB/s).
         using var timeout = new CancellationTokenSource(_stallTimeout);
@@ -117,20 +131,29 @@ public class YtDlpManager
             if (actual != expected)
                 throw new InvalidDataException($"Checksum mismatch for {asset}. Start the app again.");
 
+            ZipFile.ExtractToDirectory(tmp, unpacked);
+            var unpackedExe = Path.Combine(unpacked, Path.GetFileName(exe));
+            if (!File.Exists(unpackedExe))
+                throw new InvalidDataException($"{asset} has no {Path.GetFileName(exe)} inside");
             if (!OperatingSystem.IsWindows())
-                File.SetUnixFileMode(tmp, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
-                                          | UnixFileMode.GroupRead | UnixFileMode.GroupExecute
-                                          | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+                File.SetUnixFileMode(unpackedExe, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute
+                                                  | UnixFileMode.GroupRead | UnixFileMode.GroupExecute
+                                                  | UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
 
+            // A folder without its exe is what antivirus leaves behind (P9): replace it
+            if (Directory.Exists(InstallFolder) && !File.Exists(exe))
+                Directory.Delete(InstallFolder, recursive: true);
             try
             {
-                File.Move(tmp, exe);
+                Directory.Move(unpacked, InstallFolder);
             }
             catch (IOException) when (File.Exists(exe))
             {
                 // Another app window finished first; its copy passed the same check
             }
 
+            // The one-file build from before 5.9; nothing uses it any more
+            TryDelete(() => File.Delete(Path.Combine(_folder, Path.GetFileName(exe))));
             return exe;
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
@@ -139,7 +162,21 @@ public class YtDlpManager
         }
         finally
         {
-            File.Delete(tmp); // never leave a half-written file; no-op after the move
+            // Never leave a half-written zip or half-unpacked folder; no-ops after a successful move
+            File.Delete(tmp);
+            TryDelete(() => { if (Directory.Exists(unpacked)) Directory.Delete(unpacked, recursive: true); });
+        }
+    }
+
+    // Clean-up only: a locked file must not turn a working install into an error
+    private static void TryDelete(Action delete)
+    {
+        try
+        {
+            delete();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
         }
     }
 
