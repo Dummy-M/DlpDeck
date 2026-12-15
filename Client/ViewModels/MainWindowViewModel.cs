@@ -24,7 +24,7 @@ public partial class MainWindowViewModel : ViewModelBase
         _pageViewFactory = pageViewFactory;
         CurrentView = _pageViewFactory.LoadPageViewModel(PageViewsEnum.Download);
 
-        Footer = File.Exists(ytDlp.ExePath) ? "Checking yt-dlp…" : "Downloading yt-dlp…";
+        Footer = "Checking yt-dlp…";
         // Runs in the background so the window opens right away
         _ = LoadVersionAsync(ytDlp);
     }
@@ -39,6 +39,9 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         try
         {
+            // Inside the try: ExePath throws on a CPU/OS with no yt-dlp build, and that must not crash startup
+            if (!File.Exists(ytDlp.ExePath))
+                Footer = "Downloading yt-dlp…";
             Footer = $"yt-dlp {await ytDlp.GetVersionAsync()}";
         }
         catch (Exception e)

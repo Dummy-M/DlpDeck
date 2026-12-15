@@ -11,6 +11,7 @@ public static class ImageHelper
     public static async Task<Bitmap> FromUrlAsync(HttpClient http, string url)
     {
         var data = await http.GetByteArrayAsync(url);
-        return new Bitmap(new MemoryStream(data));
+        // Shown 240 px wide: 480 stays sharp on a 2x screen, and a 1280x720 picture no longer keeps 3.7 MB
+        return Bitmap.DecodeToWidth(new MemoryStream(data), 480, BitmapInterpolationMode.HighQuality);
     }
 }

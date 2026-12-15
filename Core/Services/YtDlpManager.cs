@@ -49,12 +49,13 @@ public class YtDlpManager
             .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .FirstOrDefault(parts => parts.Length == 2 && parts[1] == asset)?[0];
 
-    // Every caller shares one download; a failed one is started again on the next call
+    // Every caller shares one download. A failed one, or a copy deleted since (antivirus), is started again on the next call.
     public Task<string> EnsureAsync()
     {
         lock (_ensureLock)
         {
-            if (_ensure is null || _ensure.IsFaulted || _ensure.IsCanceled)
+            if (_ensure is null || _ensure.IsFaulted || _ensure.IsCanceled
+                || (_ensure.IsCompletedSuccessfully && !File.Exists(_ensure.Result)))
                 _ensure = DownloadIfMissingAsync();
             return _ensure;
         }
