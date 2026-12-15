@@ -13,12 +13,15 @@ public static class ArgsBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(choices.OutputFolder, nameof(choices.OutputFolder));
         ArgumentException.ThrowIfNullOrWhiteSpace(choices.TempFolder, nameof(choices.TempFolder));
 
-        // No -o: yt-dlp's default "%(title)s [%(id)s].%(ext)s" keeps two videos with the same title apart
         var args = new List<string>
         {
+            // A user's own yt-dlp config could move files, hide progress or run --exec
+            "--ignore-config",
             "--no-playlist",
             "-P", choices.OutputFolder,
             "-P", $"temp:{choices.TempFolder}",
+            // [id] keeps same-title videos apart; .150B keeps long titles under the 255-char file name limit
+            "-o", "%(title).150B [%(id)s].%(ext)s",
         };
 
         if (!string.IsNullOrWhiteSpace(choices.FfmpegPath))

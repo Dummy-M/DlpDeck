@@ -8,7 +8,8 @@ namespace Core.Services;
 // Owns the app's own yt-dlp copy: picks the right file, downloads and verifies it once, reports its version.
 public class YtDlpManager
 {
-    private const string ReleaseUrl = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/";
+    // Nightly: yt-dlp's README recommends it for regular users; stable is "often stale" when sites change
+    private const string ReleaseUrl = "https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download/";
     private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
 
     private readonly HttpClient _http;
