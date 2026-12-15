@@ -9,8 +9,14 @@
         Icon="/Assets/avalonia-logo.ico"
         Title="DlpDeck">
 
-    <TextBox Text="{Binding Greeting}"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="8" Margin="16,16,16,0">
+            <Button Content="Download" Command="{Binding GoToDownloadCommand}" />
+            <Button Content="Settings" Command="{Binding GoToSettingsCommand}" />
+        </StackPanel>
+
+        <!-- ViewLocator (App.axaml) picks the View that matches CurrentView's ViewModel -->
+        <ContentControl Content="{Binding CurrentView}" />
+    </DockPanel>
 
 </Window>
