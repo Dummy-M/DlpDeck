@@ -34,6 +34,10 @@ public record VideoInfo
     [JsonPropertyName("live_status")]
     public string? LiveStatus { get; init; }     // not_live, is_live, is_upcoming, was_live, post_live
 
+    // Every format yt-dlp found, for the formats table. A playlist has none, so missing means empty.
+    [JsonPropertyName("formats")]
+    public IReadOnlyList<FormatInfo> Formats { get; init => field = value ?? []; } = [];
+
     // null = v1 can download it. multi_video (e.g. a post holding several videos) has no formats of its own, like a playlist.
     public string? UnsupportedReason =>
         Type is "playlist" or "multi_video" ? "Playlists come in v2"
