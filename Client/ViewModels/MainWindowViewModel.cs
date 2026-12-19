@@ -29,9 +29,10 @@ public partial class MainWindowViewModel : ViewModelBase
         _download = download;
         CurrentView = _pageViewFactory.LoadPageViewModel(PageViewsEnum.Download);
 
-        // Once, at startup: the app's PATH doesn't change while it runs, which is why the text says to restart (S3)
+        // Once, at startup: the app's PATH doesn't change while it runs, which is why the text says to restart (S3).
+        // ffmpeg comes from the Download page, so the banner and the greyed boxes can't disagree (T9).
         var path = Environment.GetEnvironmentVariable("PATH");
-        Banner = BannerText(ToolFinder.FindFolder(path, "ffmpeg", "ffprobe") is not null,
+        Banner = BannerText(download.HasFfmpeg,
                             (ToolFinder.FindFolder(path, "deno") ?? ToolFinder.FindFolder(path, "node")) is not null);
 
         Footer = "Checking yt-dlp…";

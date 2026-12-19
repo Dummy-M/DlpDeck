@@ -79,6 +79,9 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
     // command always agree. The app's PATH doesn't change while it runs; the banner says to restart (S3).
     private readonly string? _ffmpeg = ToolFinder.FindFolder(Environment.GetEnvironmentVariable("PATH"), "ffmpeg", "ffprobe");
 
+    // Once too, for the same reason (T9); FetchService looks it up the same way, so fetch and download see the same formats
+    private readonly string? _jsRuntime = ToolFinder.JsRuntime(Environment.GetEnvironmentVariable("PATH"));
+
     // Without ffmpeg yt-dlp gets -f b: one ready-made file, 360p on YouTube, no audio, no mkv/webm (S1)
     public bool HasFfmpeg => _ffmpeg is not null;
 
@@ -253,7 +256,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
                 Url = info.WebpageUrl ?? Url,
                 OutputFolder = OutputFolder,
                 FfmpegPath = _ffmpeg,
-                JsRuntime = ToolFinder.JsRuntime(Environment.GetEnvironmentVariable("PATH")),
+                JsRuntime = _jsRuntime,
                 Mode = Mode,
                 Height = Height == "Best" ? null : int.Parse(Height.TrimEnd('p')),
                 Container = Container,

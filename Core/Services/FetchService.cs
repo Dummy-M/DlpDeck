@@ -8,11 +8,15 @@ namespace Core.Services;
 // Runs yt-dlp -J for a URL and turns its output into a VideoInfo
 public class FetchService(YtDlpManager manager, YtDlpService ytDlp)
 {
+    // Once (a singleton): PATH doesn't change while the app runs (S3, T9). Same rule as the download, so the fetch
+    // lists the same formats (S2).
+    private readonly string? _jsRuntime = ToolFinder.JsRuntime(Environment.GetEnvironmentVariable("PATH"));
+
     // onLine gets every output line for the log. The result is read from our own copy of the lines.
     public async Task<VideoInfo> FetchAsync(string url, IProgress<string>? onLine = null, CancellationToken ct = default)
     {
         // Built first, so a blank URL throws before waiting for the yt-dlp download
-        var args = ArgsBuilder.BuildFetch(url, ToolFinder.JsRuntime(Environment.GetEnvironmentVariable("PATH")));
+        var args = ArgsBuilder.BuildFetch(url, _jsRuntime);
         var exe = await manager.EnsureAsync(ct);
         var lines = new ConcurrentQueue<string>();
 
