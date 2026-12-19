@@ -1,4 +1,5 @@
 using System;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -88,6 +89,23 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
     [ObservableProperty]
     public partial string? ProgressText { get; set; }
 
+    // The exact command and yt-dlp's raw output. Never cleared: each run starts with its own "> command" line.
+    public ObservableCollection<string> Log { get; } = [];
+
+    private const int MaxLogLines = 5000;
+    private const int MaxLogLineLength = 500;
+
+    // UI thread only (Progress<T> brings the lines here)
+    public void AddLog(string line)
+    {
+        // A YouTube -J is one line of 675,072 characters, which would freeze the text layout (R1)
+        if (line.Length > MaxLogLineLength)
+            line = $"{line[..MaxLogLineLength]}… ({line.Length:N0} characters)";
+        if (Log.Count == MaxLogLines)
+            Log.RemoveAt(0);
+        Log.Add(line);
+    }
+
     // A Bitmap holds native memory, so the old picture is freed as soon as it is replaced
     partial void OnThumbnailChanged(Bitmap? oldValue, Bitmap? newValue) => oldValue?.Dispose();
 
@@ -116,7 +134,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         Status = null;
         try
         {
-            var info = await fetchService.FetchAsync(Url, ct);
+            var info = await fetchService.FetchAsync(Url, new Progress<string>(AddLog), ct);
             if (info.UnsupportedReason is { } reason)
                 Error = reason;
             else
@@ -214,6 +232,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
 
     private void OnLine(string line)
     {
+        AddLog(line);
         if (ProgressParser.ParseParts(line) is int parts)
             _parts = parts;
         else if (ProgressParser.ParseStage(line) is { } stage)

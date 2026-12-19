@@ -8,14 +8,19 @@ namespace Core.Services;
 // Runs yt-dlp -J for a URL and turns its output into a VideoInfo
 public class FetchService(YtDlpManager manager, YtDlpService ytDlp)
 {
-    public async Task<VideoInfo> FetchAsync(string url, CancellationToken ct = default)
+    // onLine gets every output line for the log. The result is read from our own copy of the lines.
+    public async Task<VideoInfo> FetchAsync(string url, IProgress<string>? onLine = null, CancellationToken ct = default)
     {
         // Built first, so a blank URL throws before waiting for the yt-dlp download
         var args = ArgsBuilder.BuildFetch(url);
         var exe = await manager.EnsureAsync(ct);
         var lines = new ConcurrentQueue<string>();
 
-        var exitCode = await ytDlp.RunAsync(exe, args, new SyncProgress<string>(lines.Enqueue), ct);
+        var exitCode = await ytDlp.RunAsync(exe, args, new SyncProgress<string>(line =>
+        {
+            lines.Enqueue(line);
+            onLine?.Report(line);
+        }), ct);
         return ParseOutput(exitCode, lines.ToArray());
     }
 
