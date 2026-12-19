@@ -27,12 +27,13 @@ public class DownloadService
     // onLine gets every output line for the live UI. The result is read from our own copy of the lines.
     public async Task<DownloadResult> DownloadAsync(DownloadChoices choices, IProgress<string>? onLine = null, CancellationToken ct = default)
     {
+        var tempRoot = TempRoot(_tempRoot, choices.OutputFolder);
         // Its own folder per download (P1): cleaning up can never delete another window's .part files
-        var temp = Path.Combine(_tempRoot, Path.GetRandomFileName());
+        var temp = Path.Combine(tempRoot, Path.GetRandomFileName());
         // Built first, so bad choices throw before waiting for the yt-dlp download
         var args = ArgsBuilder.Build(choices with { TempFolder = temp });
         var exe = await _manager.EnsureAsync(ct);
-        StaleFolders.Delete(_tempRoot); // what a download cut off by closing the app left behind (Q1)
+        StaleFolders.Delete(tempRoot); // what a download cut off by closing the app left behind (Q1)
         Directory.CreateDirectory(temp); // yt-dlp doesn't create the temp folder itself (G6)
 
         try
@@ -49,8 +50,20 @@ public class DownloadService
         finally
         {
             DeleteQuietly(temp);
+            // No empty .dlpdeck-tmp left in the user's folder; one holding another window's download stays
+            if (tempRoot != _tempRoot)
+                DeleteQuietly(tempRoot, recursive: false);
         }
     }
+
+    // yt-dlp moves the finished file out of the temp folder. Across drives that is a copy of the whole file, and the
+    // app's drive must hold all of it (R9), so a folder on another drive gets its temp folder next to it.
+    // shortcut: compares drive letters / share names only; on Linux and macOS another disk is mounted under /, so it
+    // still copies there. Upgrade with a device check if users save to other disks on those systems.
+    public static string TempRoot(string appTempRoot, string outputFolder) =>
+        string.Equals(Path.GetPathRoot(outputFolder), Path.GetPathRoot(appTempRoot), StringComparison.OrdinalIgnoreCase)
+            ? appTempRoot
+            : Path.Combine(outputFolder, ".dlpdeck-tmp");
 
     public static DownloadResult ParseResult(int exitCode, IReadOnlyList<string> lines)
     {
@@ -65,11 +78,11 @@ public class DownloadService
     }
 
     // A locked file (antivirus scanning it) must not turn a finished download into an error; StaleFolders gets the leftover later
-    private static void DeleteQuietly(string folder)
+    private static void DeleteQuietly(string folder, bool recursive = true)
     {
         try
         {
-            Directory.Delete(folder, recursive: true);
+            Directory.Delete(folder, recursive);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
