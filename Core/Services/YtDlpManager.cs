@@ -157,8 +157,6 @@ public class YtDlpManager
                 // Another app window finished first; its copy passed the same check
             }
 
-            // The one-file build from before 5.9; nothing uses it any more
-            TryDelete(() => File.Delete(Path.Combine(_folder, Path.GetFileName(exe))));
             return exe;
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
