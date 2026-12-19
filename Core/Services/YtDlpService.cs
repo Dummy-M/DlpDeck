@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
+using Core.Helpers;
 
 namespace Core.Services;
 
@@ -33,6 +34,8 @@ public sealed class YtDlpService : IDisposable
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _shutdown.Token);
         linked.Token.ThrowIfCancellationRequested();
 
+        // The command first, for the log. No reader mistakes it for output: they look for "{", "ERROR:", a digit or our [dlp…] markers.
+        onLine?.Report("> " + CommandLine.Format(exe, startInfo.ArgumentList));
         process.Start();
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
