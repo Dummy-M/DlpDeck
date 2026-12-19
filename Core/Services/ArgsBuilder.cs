@@ -86,17 +86,30 @@ public static class ArgsBuilder
             _ => throw new ArgumentException($"Unsupported container '{choices.Container}'", nameof(choices.Container)),
         };
 
-        // res:H prefers the best format at or below H, so a missing 2160p falls back instead of failing.
-        // mp4 always sorts by res first, so h264 only wins between equal heights (YouTube has no h264 above 1080p).
-        var res = choices.Height is int h ? $"res:{h}" : choices.Container == "mp4" ? "res" : null;
-        var sort = string.Join(",", new[] { res, codecs }.OfType<string>());
-        if (sort.Length > 0)
-            args.AddRange(["-S", sort]);
-
-        // Merging and remuxing need ffmpeg; without it take the best ready-made single file
-        if (string.IsNullOrWhiteSpace(choices.FfmpegPath))
-            args.AddRange(["-f", "b"]);
+        var hasFfmpeg = !string.IsNullOrWhiteSpace(choices.FfmpegPath);
+        if (!string.IsNullOrWhiteSpace(choices.FormatId))
+        {
+            // A row picked in the formats table: it decides the quality, so no -S. Without ffmpeg yt-dlp doesn't fail
+            // on "v+a": it leaves two loose files and names one that doesn't exist (T1, measured).
+            if (choices.FormatId.Contains('+') && !hasFfmpeg)
+                throw new ArgumentException("Merging video and audio needs ffmpeg", nameof(choices.FormatId));
+            args.AddRange(["-f", choices.FormatId]);
+        }
         else
+        {
+            // res:H prefers the best format at or below H, so a missing 2160p falls back instead of failing.
+            // mp4 always sorts by res first, so h264 only wins between equal heights (YouTube has no h264 above 1080p).
+            var res = choices.Height is int h ? $"res:{h}" : choices.Container == "mp4" ? "res" : null;
+            var sort = string.Join(",", new[] { res, codecs }.OfType<string>());
+            if (sort.Length > 0)
+                args.AddRange(["-S", sort]);
+            // Without ffmpeg take the best ready-made single file
+            if (!hasFfmpeg)
+                args.AddRange(["-f", "b"]);
+        }
+
+        // Merging and remuxing need ffmpeg. The Container box decides the file type, picked or not.
+        if (hasFfmpeg)
             args.AddRange(["--merge-output-format", merge, "--remux-video", remux]);
     }
 

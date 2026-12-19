@@ -15,4 +15,5 @@ public record DownloadChoices
     public string? AudioQuality { get; init; }   // null = Best
     public string? FfmpegPath { get; init; }     // the folder from ToolFinder; null = ffmpeg not found
     public string? JsRuntime { get; init; }      // from ToolFinder.JsRuntime; null = yt-dlp's default (deno)
+    public string? FormatId { get; init; }       // a formats-table pick ("137+140", "18"); null = simple mode. Video mode only (T7)
 }
