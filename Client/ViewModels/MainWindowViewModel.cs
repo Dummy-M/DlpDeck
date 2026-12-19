@@ -13,6 +13,7 @@ public partial class MainWindowViewModel : ViewModelBase
 {
     private readonly IPageViewFactory _pageViewFactory;
     private readonly DownloadViewModel _download;
+    private bool _versionFailed;
 
     [ObservableProperty]
     public partial ViewModelBase CurrentView { get; set; }
@@ -30,6 +31,13 @@ public partial class MainWindowViewModel : ViewModelBase
         Footer = "Checking yt-dlp…";
         // Runs in the background so the window opens right away
         _ = LoadVersionAsync(ytDlp);
+
+        // A start without network leaves the error in the footer. A fetch that works means yt-dlp is there now (R6).
+        download.PropertyChanged += (_, e) =>
+        {
+            if (_versionFailed && e.PropertyName == nameof(DownloadViewModel.Info) && download.Info is not null)
+                _ = LoadVersionAsync(ytDlp);
+        };
     }
 
     // MainWindow asks before closing while this is true (Q6)
@@ -51,6 +59,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private async Task LoadVersionAsync(YtDlpManager ytDlp)
     {
+        _versionFailed = false; // set again below if this try fails, so two fetches can't start two tries
         try
         {
             // Inside the try: ExePath throws on a CPU/OS with no yt-dlp build, and that must not crash startup
@@ -62,6 +71,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             // Never crash on startup: no network, bad checksum or a broken binary all end up here
             Footer = $"yt-dlp: {e.Message}";
+            _versionFailed = true;
         }
     }
 }
