@@ -31,7 +31,7 @@ public class DownloadService
         var temp = Path.Combine(_tempRoot, Path.GetRandomFileName());
         // Built first, so bad choices throw before waiting for the yt-dlp download
         var args = ArgsBuilder.Build(choices with { TempFolder = temp });
-        var exe = await _manager.EnsureAsync();
+        var exe = await _manager.EnsureAsync(ct);
         StaleFolders.Delete(_tempRoot); // what a download cut off by closing the app left behind (Q1)
         Directory.CreateDirectory(temp); // yt-dlp doesn't create the temp folder itself (G6)
 

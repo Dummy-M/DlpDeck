@@ -12,7 +12,7 @@ public class FetchService(YtDlpManager manager, YtDlpService ytDlp)
     {
         // Built first, so a blank URL throws before waiting for the yt-dlp download
         var args = ArgsBuilder.BuildFetch(url);
-        var exe = await manager.EnsureAsync();
+        var exe = await manager.EnsureAsync(ct);
         var lines = new ConcurrentQueue<string>();
 
         var exitCode = await ytDlp.RunAsync(exe, args, new SyncProgress<string>(lines.Enqueue), ct);

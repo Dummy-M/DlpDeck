@@ -65,20 +65,21 @@ public class YtDlpManager
             .FirstOrDefault(parts => parts.Length == 2 && parts[1] == asset)?[0];
 
     // Every caller shares one download. A failed one, or a copy deleted since (antivirus), is started again on the next call.
-    public Task<string> EnsureAsync()
+    // ct only stops this caller's wait (Stop on a first start, R2); the download goes on for the others.
+    public Task<string> EnsureAsync(CancellationToken ct = default)
     {
         lock (_ensureLock)
         {
             if (_ensure is null || _ensure.IsFaulted || _ensure.IsCanceled
                 || (_ensure.IsCompletedSuccessfully && !File.Exists(_ensure.Result)))
                 _ensure = DownloadIfMissingAsync();
-            return _ensure;
+            return _ensure.WaitAsync(ct);
         }
     }
 
     public async Task<string> GetVersionAsync(CancellationToken ct = default)
     {
-        var exe = await EnsureAsync();
+        var exe = await EnsureAsync(ct);
         var lines = new ConcurrentQueue<string>();
 
         var exitCode = await _ytDlp.RunAsync(exe, ["--version"], new SyncProgress<string>(lines.Enqueue), ct);
