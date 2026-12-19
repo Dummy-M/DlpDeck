@@ -76,12 +76,13 @@ public static class ArgsBuilder
         // ext: steers yt-dlp to codecs the container can hold. mkv holds anything, so it needs none.
         // mp4 is picked to play everywhere, so it prefers h264: Best gave VP9 and 720p gave AV1, which many players and editors can't open (Q2).
         // Remux: --merge-output-format only applies when streams get merged, so single-file sources need --remux-video.
-        // webm can't hold h264, so a non-webm source goes to mkv instead of failing.
-        var (codecs, remux) = choices.Container switch
+        // webm can't hold h264 or AAC, so a non-webm source or merge goes to mkv instead of failing
+        // (merging 160+140 into webm: "Conversion failed!"; into webm/mkv: an mkv, measured, T2).
+        var (codecs, merge, remux) = choices.Container switch
         {
-            "mp4" => ("vcodec:h264,ext:mp4:m4a", "mp4"),
-            "webm" => ("ext:webm:webm", "webm>webm/mkv"),
-            "mkv" => ((string?)null, "mkv"),
+            "mp4" => ("vcodec:h264,ext:mp4:m4a", "mp4", "mp4"),
+            "webm" => ("ext:webm:webm", "webm/mkv", "webm>webm/mkv"),
+            "mkv" => ((string?)null, "mkv", "mkv"),
             _ => throw new ArgumentException($"Unsupported container '{choices.Container}'", nameof(choices.Container)),
         };
 
@@ -96,7 +97,7 @@ public static class ArgsBuilder
         if (string.IsNullOrWhiteSpace(choices.FfmpegPath))
             args.AddRange(["-f", "b"]);
         else
-            args.AddRange(["--merge-output-format", choices.Container, "--remux-video", remux]);
+            args.AddRange(["--merge-output-format", merge, "--remux-video", remux]);
     }
 
     private static void AddAudioArgs(List<string> args, DownloadChoices choices)
