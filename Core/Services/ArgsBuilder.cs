@@ -7,8 +7,9 @@ public static class ArgsBuilder
 {
     // -J prints the video info as one JSON line. --flat-playlist keeps a playlist URL from resolving every entry.
     // -I 1: a playlist is only recognised (not downloaded) in v1; a 5,565-video channel took 87 s without it, 2.8 s with it.
-    public static List<string> BuildFetch(string url) =>
-        ["--ignore-config", "--encoding", "utf-8", "-J", "--no-playlist", "--flat-playlist", "-I", "1", "--", CleanUrl(url)];
+    // jsRuntime: the same one the download gets, so the fetch sees the same formats (S2)
+    public static List<string> BuildFetch(string url, string? jsRuntime = null) =>
+        ["--ignore-config", "--encoding", "utf-8", "-J", "--no-playlist", "--flat-playlist", "-I", "1", .. JsRuntimeArgs(jsRuntime), "--", CleanUrl(url)];
 
     public static List<string> Build(DownloadChoices choices)
     {
@@ -35,6 +36,7 @@ public static class ArgsBuilder
 
         if (!string.IsNullOrWhiteSpace(choices.FfmpegPath))
             args.AddRange(["--ffmpeg-location", choices.FfmpegPath]);
+        args.AddRange(JsRuntimeArgs(choices.JsRuntime));
 
         if (choices.Mode == DownloadMode.Audio)
             AddAudioArgs(args, choices);
@@ -47,6 +49,9 @@ public static class ArgsBuilder
         args.AddRange(["--", url]);
         return args;
     }
+
+    // Without a runtime YouTube still works, with fewer formats (53 instead of 61, measured)
+    private static string[] JsRuntimeArgs(string? runtime) => runtime is null ? [] : ["--js-runtimes", runtime];
 
     private static string CleanUrl(string url)
     {

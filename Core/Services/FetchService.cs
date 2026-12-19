@@ -12,7 +12,7 @@ public class FetchService(YtDlpManager manager, YtDlpService ytDlp)
     public async Task<VideoInfo> FetchAsync(string url, IProgress<string>? onLine = null, CancellationToken ct = default)
     {
         // Built first, so a blank URL throws before waiting for the yt-dlp download
-        var args = ArgsBuilder.BuildFetch(url);
+        var args = ArgsBuilder.BuildFetch(url, ToolFinder.JsRuntime(Environment.GetEnvironmentVariable("PATH")));
         var exe = await manager.EnsureAsync(ct);
         var lines = new ConcurrentQueue<string>();
 

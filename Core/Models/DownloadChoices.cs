@@ -14,4 +14,5 @@ public record DownloadChoices
     public string AudioFormat { get; init; } = "mp3";
     public string? AudioQuality { get; init; }   // null = Best
     public string? FfmpegPath { get; init; }     // the folder from ToolFinder; null = ffmpeg not found
+    public string? JsRuntime { get; init; }      // from ToolFinder.JsRuntime; null = yt-dlp's default (deno)
 }

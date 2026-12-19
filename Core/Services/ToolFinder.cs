@@ -15,4 +15,8 @@ public static class ToolFinder
             .FirstOrDefault(folder => folder.Length > 0
                                       && names.All(name => File.Exists(Path.Combine(folder, name + ext))));
     }
+
+    // yt-dlp enables only deno by default, so with node alone it must be named (Y7). null = deno is there, or neither is.
+    public static string? JsRuntime(string? pathVariable) =>
+        FindFolder(pathVariable, "deno") is null && FindFolder(pathVariable, "node") is not null ? "node" : null;
 }
