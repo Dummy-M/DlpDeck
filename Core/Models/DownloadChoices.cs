@@ -13,5 +13,5 @@ public record DownloadChoices
     public string Container { get; init; } = "mp4";
     public string AudioFormat { get; init; } = "mp3";
     public string? AudioQuality { get; init; }   // null = Best
-    public string? FfmpegPath { get; init; }     // the folder from FfmpegFinder; null = ffmpeg not found
+    public string? FfmpegPath { get; init; }     // the folder from ToolFinder; null = ffmpeg not found
 }

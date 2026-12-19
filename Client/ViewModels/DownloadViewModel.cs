@@ -182,7 +182,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         (_parts, _partsDone) = (1, 0);
         try
         {
-            var ffmpeg = FfmpegFinder.FindFolder(Environment.GetEnvironmentVariable("PATH"));
+            var ffmpeg = ToolFinder.FindFolder(Environment.GetEnvironmentVariable("PATH"), "ffmpeg", "ffprobe");
             // ArgsBuilder refuses too, but with an ArgumentException text; Task 8 greys the option out instead
             if (IsAudio && ffmpeg is null)
                 throw new InvalidOperationException("Audio download needs ffmpeg");
