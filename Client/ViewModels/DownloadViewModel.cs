@@ -71,6 +71,16 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
 
     public bool IsAudio => Mode == DownloadMode.Audio;
 
+    // Looked up once (a singleton, built at startup) and used by the download too, so the greyed choices and the
+    // command always agree. The app's PATH doesn't change while it runs; the banner says to restart (S3).
+    private readonly string? _ffmpeg = ToolFinder.FindFolder(Environment.GetEnvironmentVariable("PATH"), "ffmpeg", "ffprobe");
+
+    // Without ffmpeg yt-dlp gets -f b: one ready-made file, 360p on YouTube, no audio, no mkv/webm (S1)
+    public bool HasFfmpeg => _ffmpeg is not null;
+
+    // Tooltip and screen reader text on the disabled boxes (S5); null = enabled, nothing to explain
+    public string? NeedsFfmpeg => HasFfmpeg ? null : "Needs ffmpeg";
+
     // flac and wav are lossless, so yt-dlp ignores a quality for them (F7)
     public bool HasAudioQuality => AudioFormat is not ("flac" or "wav");
 
@@ -182,10 +192,8 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
         (_parts, _partsDone) = (1, 0);
         try
         {
-            var path = Environment.GetEnvironmentVariable("PATH");
-            var ffmpeg = ToolFinder.FindFolder(path, "ffmpeg", "ffprobe");
-            // ArgsBuilder refuses too, but with an ArgumentException text; Task 8 greys the option out instead
-            if (IsAudio && ffmpeg is null)
+            // The last guard: the mode box is disabled without ffmpeg, and ArgsBuilder refuses with a rougher text
+            if (IsAudio && !HasFfmpeg)
                 throw new InvalidOperationException("Audio download needs ffmpeg");
             OutputFolder ??= await StorageHelper.DownloadsFolderAsync()
                              ?? throw new InvalidOperationException("Couldn't find your Downloads folder");
@@ -193,8 +201,8 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
             {
                 Url = info.WebpageUrl ?? Url,
                 OutputFolder = OutputFolder,
-                FfmpegPath = ffmpeg,
-                JsRuntime = ToolFinder.JsRuntime(path),
+                FfmpegPath = _ffmpeg,
+                JsRuntime = ToolFinder.JsRuntime(Environment.GetEnvironmentVariable("PATH")),
                 Mode = Mode,
                 Height = Height == "Best" ? null : int.Parse(Height.TrimEnd('p')),
                 Container = Container,
