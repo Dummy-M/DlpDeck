@@ -10,6 +10,9 @@ public partial class DownloadView : UserControl
     public DownloadView()
     {
         InitializeComponent();
+        // The log scrolls itself to a new line; the request must stop there, or the page scrolls down to the log on
+        // every line and the progress bar leaves the view
+        LogList.AddHandler(RequestBringIntoViewEvent, (_, e) => e.Handled = true);
     }
 
     // The ViewModel is a singleton but this view is rebuilt on every page switch, so the handler must go when the view does

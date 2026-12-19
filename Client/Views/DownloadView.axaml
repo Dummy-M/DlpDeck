@@ -1,9 +1,13 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Client.ViewModels"
+             xmlns:models="using:Core.Models"
              x:Class="Client.Views.DownloadView"
              x:DataType="vm:DownloadViewModel">
 
+    <!-- The Formats part and the Log together are taller than the window, so the page scrolls (T4).
+         The lists inside keep fixed heights, so they still build only the rows in view. -->
+    <ScrollViewer>
     <StackPanel Margin="16" Spacing="8">
         <TextBlock Text="Download" FontSize="20" />
 
@@ -39,8 +43,8 @@
                     <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsAudio}">
                         <ComboBox AutomationProperties.Name="Quality"
                                   ItemsSource="{x:Static vm:DownloadViewModel.Heights}" SelectedItem="{Binding Height}"
-                                  IsEnabled="{Binding HasFfmpeg}" ToolTip.Tip="{Binding NeedsFfmpeg}" ToolTip.ShowOnDisabled="True"
-                                  AutomationProperties.HelpText="{Binding NeedsFfmpeg}" />
+                                  IsEnabled="{Binding CanPickQuality}" ToolTip.Tip="{Binding QualityHint}" ToolTip.ShowOnDisabled="True"
+                                  AutomationProperties.HelpText="{Binding QualityHint}" />
                         <ComboBox AutomationProperties.Name="Container"
                                   ItemsSource="{x:Static vm:DownloadViewModel.Containers}" SelectedItem="{Binding Container}"
                                   IsEnabled="{Binding HasFfmpeg}" ToolTip.Tip="{Binding NeedsFfmpeg}" ToolTip.ShowOnDisabled="True"
@@ -58,9 +62,59 @@
                 </StackPanel>
                 <TextBlock Text="Without ffmpeg: one ready-made file (YouTube: 360p)" Opacity="0.7"
                            IsVisible="{Binding !HasFfmpeg}" />
+                <!-- Here, not in the Formats part, so the pick stays in sight when that part is closed -->
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasPick}">
+                    <TextBlock Text="{Binding PickText}" VerticalAlignment="Center" />
+                    <Button Content="Reset to simple" Command="{Binding ResetToSimpleCommand}" />
+                </StackPanel>
                 <Button Content="Download" Margin="0,8,0,0" Command="{Binding DownloadCommand}" />
             </StackPanel>
         </DockPanel>
+
+        <!-- The formats table (Task 9): two single-select lists instead of a DataGrid (T3). Fixed height: the page
+             can't scroll, and in this StackPanel a list would otherwise build every row (T4). Video mode only (T7). -->
+        <Panel IsVisible="{Binding Info, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Expander Header="Formats" HorizontalAlignment="Stretch" IsVisible="{Binding !IsAudio}">
+                <Expander.Styles>
+                    <Style Selector="ListBoxItem">
+                        <Setter Property="Padding" Value="8,3" />
+                        <Setter Property="MinHeight" Value="0" />
+                    </Style>
+                </Expander.Styles>
+                <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,4,Auto">
+                    <TextBlock Text="Video" FontWeight="SemiBold" />
+                    <ListBox Grid.Row="2" Height="240" ItemsSource="{Binding VideoFormatRows}" SelectedItem="{Binding PickedVideo}"
+                             AutomationProperties.Name="Video formats">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:FormatInfo">
+                                <!-- The id tells apart rows that read the same (YouTube's https and m3u8 copies) -->
+                                <Grid ColumnDefinitions="72,*">
+                                    <TextBlock Text="{Binding FormatId}" Opacity="0.7" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Text}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <!-- Without ffmpeg there's nothing to merge in, so only combined rows and no audio list (T1) -->
+                    <TextBlock Grid.Column="2" Text="Audio" FontWeight="SemiBold" IsVisible="{Binding HasFfmpeg}" />
+                    <ListBox Grid.Row="2" Grid.Column="2" Height="240" ItemsSource="{Binding AudioFormatRows}"
+                             SelectedItem="{Binding PickedAudio}" IsVisible="{Binding HasFfmpeg}" IsEnabled="{Binding CanPickAudio}"
+                             ToolTip.Tip="Pick a video row without sound first" ToolTip.ShowOnDisabled="True"
+                             AutomationProperties.Name="Audio formats"
+                             AutomationProperties.HelpText="Pick a video row without sound first. With no audio row, the best audio is used.">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="models:FormatInfo">
+                                <!-- The id tells apart rows that read the same (YouTube's https and m3u8 copies) -->
+                                <Grid ColumnDefinitions="72,*">
+                                    <TextBlock Text="{Binding FormatId}" Opacity="0.7" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Text}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Expander>
+        </Panel>
 
         <StackPanel Spacing="4" IsVisible="{Binding DownloadCommand.IsRunning}">
             <DockPanel>
@@ -105,5 +159,6 @@
             </ListBox>
         </Expander>
     </StackPanel>
+    </ScrollViewer>
 
 </UserControl>

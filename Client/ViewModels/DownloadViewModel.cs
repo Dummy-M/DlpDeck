@@ -28,7 +28,11 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
     // The last successful fetch. Download uses Info.WebpageUrl, never the text box (J2).
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(DownloadCommand))]
+    [NotifyPropertyChangedFor(nameof(VideoFormatRows), nameof(AudioFormatRows))]
     public partial VideoInfo? Info { get; set; }
+
+    // A pick belongs to one video: cleared whenever Info changes, which a fetch does first (T6)
+    partial void OnInfoChanged(VideoInfo? value) => PickedVideo = null;
 
     [ObservableProperty]
     public partial Bitmap? Thumbnail { get; set; }
@@ -80,6 +84,53 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
 
     // Tooltip and screen reader text on the disabled boxes (S5); null = enabled, nothing to explain
     public string? NeedsFfmpeg => HasFfmpeg ? null : "Needs ffmpeg";
+
+    // The formats table (Task 9). yt-dlp lists the worst first, so the best comes first here.
+    // Without ffmpeg only combined rows: a video+audio pick wouldn't be merged (T1).
+    public FormatInfo[] VideoFormatRows =>
+        (Info?.Formats ?? []).Where(f => f.Kind == FormatKind.Combined || (HasFfmpeg && f.Kind == FormatKind.Video)).Reverse().ToArray();
+
+    public FormatInfo[] AudioFormatRows =>
+        HasFfmpeg ? (Info?.Formats ?? []).Where(f => f.Kind == FormatKind.Audio).Reverse().ToArray() : [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FormatId), nameof(PickText), nameof(HasPick), nameof(CanPickAudio),
+        nameof(CanPickQuality), nameof(QualityHint))]
+    public partial FormatInfo? PickedVideo { get; set; }
+
+    // A combined row already has its sound
+    partial void OnPickedVideoChanged(FormatInfo? value)
+    {
+        if (value?.Kind != FormatKind.Video)
+            PickedAudio = null;
+    }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(FormatId), nameof(PickText))]
+    public partial FormatInfo? PickedAudio { get; set; }
+
+    public bool CanPickAudio => PickedVideo?.Kind == FormatKind.Video;
+
+    public bool HasPick => PickedVideo is not null;
+
+    // What yt-dlp gets as -f. A video row with no audio row takes the best audio ("ba"). null = simple mode.
+    public string? FormatId => PickedVideo switch
+    {
+        null => null,
+        { Kind: FormatKind.Combined } combined => combined.FormatId,
+        var video => $"{video.FormatId}+{PickedAudio?.FormatId ?? "ba"}",
+    };
+
+    public string? PickText => FormatId is { } id ? $"Using format {id}" : null;
+
+    // The pick decides the quality, so the Quality box steps aside; the Container box still sets the file type
+    public bool CanPickQuality => HasFfmpeg && !HasPick;
+
+    // Tooltip and screen reader text on the disabled Quality box (S5)
+    public string? QualityHint => !HasFfmpeg ? NeedsFfmpeg : HasPick ? "The picked format sets the quality" : null;
+
+    [RelayCommand]
+    private void ResetToSimple() => PickedVideo = null;
 
     // flac and wav are lossless, so yt-dlp ignores a quality for them (F7)
     public bool HasAudioQuality => AudioFormat is not ("flac" or "wav");
@@ -208,6 +259,7 @@ public partial class DownloadViewModel(FetchService fetchService, DownloadServic
                 Container = Container,
                 AudioFormat = AudioFormat,
                 AudioQuality = AudioQuality == "Best" ? null : AudioQuality,
+                FormatId = FormatId, // ArgsBuilder ignores it in Audio mode (T7)
             };
 
             // Progress<T>: lines come from yt-dlp's reader thread, and this hands each one to the UI thread
