@@ -15,6 +15,13 @@
             <Button Content="Settings" Command="{Binding GoToSettingsCommand}" />
         </StackPanel>
 
+        <!-- Missing tools, from the startup check. Amber at low opacity reads in both light and dark mode. -->
+        <Border DockPanel.Dock="Top" Margin="16,12,16,0" Padding="12,8" CornerRadius="4"
+                Background="#33FFB900" BorderBrush="#FFB900" BorderThickness="1"
+                IsVisible="{Binding Banner, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding Banner}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+        </Border>
+
         <!-- Docked before the ContentControl, which fills what is left -->
         <Border DockPanel.Dock="Bottom" Padding="16,6">
             <TextBlock Text="{Binding Footer}" Opacity="0.7" AutomationProperties.LiveSetting="Polite" />

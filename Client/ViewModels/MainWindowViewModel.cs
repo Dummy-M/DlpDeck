@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Client.Enums;
 using Client.Interfaces;
@@ -28,6 +29,11 @@ public partial class MainWindowViewModel : ViewModelBase
         _download = download;
         CurrentView = _pageViewFactory.LoadPageViewModel(PageViewsEnum.Download);
 
+        // Once, at startup: the app's PATH doesn't change while it runs, which is why the text says to restart (S3)
+        var path = Environment.GetEnvironmentVariable("PATH");
+        Banner = BannerText(ToolFinder.FindFolder(path, "ffmpeg", "ffprobe") is not null,
+                            (ToolFinder.FindFolder(path, "deno") ?? ToolFinder.FindFolder(path, "node")) is not null);
+
         Footer = "Checking yt-dlp…";
         // Runs in the background so the window opens right away
         _ = LoadVersionAsync(ytDlp);
@@ -38,6 +44,23 @@ public partial class MainWindowViewModel : ViewModelBase
             if (_versionFailed && e.PropertyName == nameof(DownloadViewModel.Info) && download.Info is not null)
                 _ = LoadVersionAsync(ytDlp);
         };
+    }
+
+    // What's missing and how to get it; null = nothing missing, no banner
+    public string? Banner { get; }
+
+    public static string? BannerText(bool hasFfmpeg, bool hasJsRuntime)
+    {
+        string[] lines =
+        [
+            hasFfmpeg ? "" : "ffmpeg isn't installed. Without it, audio, quality and mkv/webm don't work, and YouTube gives 360p. " +
+                             "Install it from ffmpeg.org (on Windows: winget install Gyan.FFmpeg), then restart DlpDeck.",
+            // Soft: YouTube still works without one, only some formats are missing (S6)
+            hasJsRuntime ? "" : "No JavaScript runtime (deno) found. YouTube still works, but some formats may be missing. " +
+                                "Install deno from deno.com (on Windows: winget install DenoLand.Deno), then restart DlpDeck.",
+        ];
+        var text = string.Join("\n", lines.Where(line => line.Length > 0));
+        return text.Length > 0 ? text : null;
     }
 
     // MainWindow asks before closing while this is true (Q6)
